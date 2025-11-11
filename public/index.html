@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generate API Key</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f172a;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      color: #38bdf8;
+      margin-bottom: 20px;
+    }
+
+    form {
+      background: #1e293b;
+      padding: 20px 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 14px;
+    }
+
+    input, select {
+      padding: 8px;
+      border: none;
+      border-radius: 5px;
+      outline: none;
+    }
+
+    button {
+      background-color: #38bdf8;
+      color: #0f172a;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: #0ea5e9;
+    }
+
+    #result {
+      margin-top: 20px;
+      background: #1e293b;
+      padding: 10px 20px;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+
+    #customAlert {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      transition: opacity 0.5s;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <h1>Generate API Key</h1>
+
+  <form id="apiKeyForm">
+    <label>Key Name:</label>
+    <input type="text" id="keyName" placeholder="Contoh: WebApp Key" required />
+
+    <label>Key Scope:</label>
+    <select id="keyScope">
+      <option value="read-only">Read Only</option>
+      <option value="write-only">Write Only</option>
+      <option value="full-access">Full Access</option>
+    </select>
+
+    <label>Expiry (hari):</label>
+    <input type="number" id="expiry" min="1" max="365" value="30" required />
+
+    <button type="submit" id="buttonText">Generate API Key</button>
+  </form>
+
+  <div id="result">
+    <strong>Generated Key:</strong>
+    <p id="generatedKey">Belum ada key.</p>
+    <p id="keyInfo"></p>
+  </div>
+
+  <script>
+    function showCustomAlert(message, color = '#22c55e') {
+      let alertBox = document.getElementById('customAlert');
+      if (!alertBox) {
+        alertBox = document.createElement('div');
+        alertBox.id = 'customAlert';
+        document.body.appendChild(alertBox);
+      }
+      alertBox.style.backgroundColor = color;
+      alertBox.textContent = message;
+      alertBox.style.opacity = '1';
+      setTimeout(() => (alertBox.style.opacity = '0'), 3000);
+    }
+
+    document.getElementById('apiKeyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const keyName = document.getElementById('keyName').value;
+      const keyScope = document.getElementById('keyScope').value;
+      const expiry = document.getElementById('expiry').value;
+      const button = document.getElementById('buttonText');
+
+      button.innerText = 'Generating...';
+      button.disabled = true;
+
+      try {
+        const response = await fetch('/generate-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keyName, keyScope, expiry })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          document.getElementById('generatedKey').innerText = result.data.apiKey;
+        
+          showCustomAlert('✅ API Key berhasil dibuat!');
+        } else {
+          showCustomAlert('❌ Gagal membuat API Key.', '#ef4444');
+        }
+      } catch (error) {
+        console.error(error);
+        showCustomAlert('❌ Gagal koneksi ke server.', '#ef4444');
+      }
+
+      button.innerText = 'Generate API Key';
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>
